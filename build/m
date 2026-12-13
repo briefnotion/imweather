@@ -1,0 +1,47 @@
+#!/bin/sh
+# Build (or rebuild) imweather. Run it from this directory:   ./m
+#   ./m          build imweather, and gps_sim (the pretend GPS); configures first if needed
+#   ./m test     build everything, including the tests, and run them
+#   ./m clean    remove what was built (the scripts, and any places.json or settings.json here, stay)
+# The programs end up here as ./imweather and ./gps_sim
+set -e
+cd "$(dirname "$0")"
+
+jobs=$(nproc 2>/dev/null || echo 2)
+
+if [ "$1" = "clean" ]; then
+    find . -mindepth 1 -maxdepth 1 ! -name m ! -name install ! -name places.json ! -name settings.json -exec rm -rf {} +
+    echo "cleaned"
+    exit 0
+fi
+
+# what it needs
+command -v cmake >/dev/null 2>&1 || { echo "m: cmake is not installed (on Debian or Ubuntu: sudo apt install cmake)" >&2; exit 1; }
+command -v c++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1 || { echo "m: no C++ compiler (on Debian or Ubuntu: sudo apt install g++)" >&2; exit 1; }
+
+# the libraries that are git submodules: fetch them if the clone was made without them
+if [ ! -f ../third_party/imgui/imgui.h ] || [ ! -f ../third_party/json/CMakeLists.txt ]; then
+    if command -v git >/dev/null 2>&1 && [ -e ../.git ]; then
+        echo "m: fetching the git submodules"
+        git -C .. submodule update --init --recursive --depth 1
+    fi
+    [ -f ../third_party/imgui/imgui.h ] || { echo "m: ../third_party/imgui is missing (clone with: git clone --recursive https://github.com/briefnotion/imweather.git)" >&2; exit 1; }
+fi
+
+cmake -S .. -B . >/dev/null
+
+if [ "$1" = "test" ]; then
+    cmake -S .. -B . -DIMWEATHER_TESTS=ON >/dev/null
+    cmake --build . -j "$jobs"
+    ctest --output-on-failure -j "$jobs"
+else
+    if ! cmake --build . --target imweather gps_sim -j "$jobs"; then
+        if grep -q "^glfw3_DIR:PATH=.*NOTFOUND" CMakeCache.txt 2>/dev/null || grep -q "^OPENGL_.*NOTFOUND" CMakeCache.txt 2>/dev/null; then
+            echo "m: GLFW or OpenGL development files are missing. On Debian, Ubuntu and Raspberry Pi OS:" >&2
+            echo "       sudo apt install libglfw3-dev libgl-dev libcurl4-openssl-dev" >&2
+        fi
+        exit 1
+    fi
+    echo
+    echo "built: $(pwd)/imweather"
+fi

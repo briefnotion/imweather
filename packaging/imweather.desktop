@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=imweather
+Comment=Weather radar map with live rain, GPS following and saved places
+Exec=imweather --window
+Icon=imweather
+Terminal=false
+Categories=Utility;Science;
+Keywords=weather;radar;rain;map;

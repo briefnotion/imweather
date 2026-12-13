@@ -1,0 +1,97 @@
+#!/bin/sh
+# Install imweather so it can be run by name from any prompt. Run it from this directory:   ./install
+#   ./install            builds it (with ./m), then installs it in ~/.local/bin (or /usr/local/bin if you are root)
+#   ./install --system   the same, but into /usr/local/bin for everyone (asks for sudo)
+#   ./install DIR        the same, into DIR
+#   ./install --remove   take it away again (from the same place the options above would choose)
+# The program goes in DIR, its map and icons in DIR/../share (imweather/basemap.bin, applications, icons), and a menu entry too.
+# Installed, it keeps settings.json and places.json in ~/.config/imweather, whatever folder you run it from.
+# Yours from here are copied there the first time; what is already there is never overwritten or removed.
+set -e
+cd "$(dirname "$0")"
+
+mode=user
+dir=
+remove=no
+for arg in "$@"; do
+    case "$arg" in
+        --system) mode=system ;;
+        --remove|--uninstall) remove=yes ;;
+        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -*) echo "install: unknown option $arg (see ./install --help)" >&2; exit 2 ;;
+        *) dir="$arg" ;;
+    esac
+done
+
+# where it goes
+if [ -z "$dir" ]; then
+    if [ "$mode" = system ] || [ "$(id -u)" = 0 ]; then dir=/usr/local/bin; else dir="${HOME:?install: HOME is not set}/.local/bin"; fi
+fi
+case "$dir" in /*) ;; *) dir="$(pwd)/$dir" ;; esac
+prefix="$(dirname "$dir")"
+share="$prefix/share/imweather"
+apps="$prefix/share/applications"
+icons="$prefix/share/icons/hicolor"
+
+# a command that writes in $1: plain if we can, sudo if not
+as_needed() {
+    probe="$1"; shift
+    while [ ! -d "$probe" ]; do probe=$(dirname "$probe"); done        # the nearest folder that exists decides if we may write
+    if [ -w "$probe" ]; then "$@"; elif command -v sudo >/dev/null 2>&1; then echo "install: $probe needs sudo"; sudo "$@"; else echo "install: cannot write to $probe (and there is no sudo)" >&2; exit 1; fi
+}
+
+if [ "$remove" = yes ]; then
+    if [ -e "$dir/imweather" ]; then as_needed "$dir" rm -f "$dir/imweather"; echo "removed $dir/imweather"; else echo "nothing to remove: $dir/imweather does not exist"; fi
+    as_needed "$apps" rm -f "$apps/imweather.desktop"
+    as_needed "$icons" rm -f "$icons/256x256/apps/imweather.png" "$icons/48x48/apps/imweather.png"
+    if [ -d "$share" ]; then as_needed "$share" rm -f "$share/basemap.bin" "$share/settings.sample.json"; as_needed "$(dirname "$share")" rmdir "$share"; echo "removed $share"; fi
+    exit 0
+fi
+
+# build it
+./m
+[ -x ./imweather ] || { echo "install: the build did not make ./imweather" >&2; exit 1; }
+
+# copy it (to a temporary name first, then renamed over: a running imweather is not disturbed)
+put() {     # mode, from, to
+    as_needed "$(dirname "$3")" mkdir -p "$(dirname "$3")"
+    as_needed "$(dirname "$3")" cp "$2" "$3.new"
+    as_needed "$(dirname "$3")" chmod "$1" "$3.new"
+    as_needed "$(dirname "$3")" mv -f "$3.new" "$3"
+}
+put 755 ./imweather "$dir/imweather"
+put 644 ../data/basemap.bin "$share/basemap.bin"       # (the program looks for it in ../share/imweather, next to where it is)
+put 644 ../settings.sample.json "$share/settings.sample.json"
+put 644 ../packaging/imweather-256.png "$icons/256x256/apps/imweather.png"
+put 644 ../packaging/imweather-48.png "$icons/48x48/apps/imweather.png"
+
+# the menu entry, with the full path (so it works whether or not the folder is in the PATH)
+entry=$(mktemp)
+trap 'rm -f "$entry"' EXIT
+sed "s|^Exec=imweather|Exec=$dir/imweather|" ../packaging/imweather.desktop > "$entry"
+put 644 "$entry" "$apps/imweather.desktop"
+echo "installed: $dir/imweather"
+
+# your settings and saved places, the first time (only for yourself: not when run as root). With none of its own the program reads
+# vtweather's in ~/.config/vtweather (and never writes them), so nothing is made up here.
+if [ "$(id -u)" != 0 ]; then
+    config="${XDG_CONFIG_HOME:-${HOME:?install: HOME is not set}/.config}/imweather"
+    for name in settings.json places.json; do
+        [ -e "$config/$name" ] && continue
+        for from in "./$name" "../$name"; do
+            if [ -f "$from" ]; then mkdir -p "$config"; cp "$from" "$config/$name"; echo "copied $name to $config"; break; fi
+        done
+    done
+fi
+
+# can it be found by name?
+case ":$PATH:" in
+    *":$dir:"*) echo "run it with:  imweather   (in an imterm console it draws there; elsewhere it opens a window)" ;;
+    *)
+        echo
+        echo "note: $dir is not in your PATH, so typing imweather will not find it yet."
+        echo "Add it (then open a new terminal):"
+        echo "    echo 'export PATH=\"$dir:\$PATH\"' >> ~/.profile"
+        echo "Until then:  $dir/imweather"
+        ;;
+esac

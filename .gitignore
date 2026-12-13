@@ -1,0 +1,12 @@
+# build output (the two scripts in it are kept)
+build/*
+!build/m
+!build/install
+
+# your own settings and saved places (a place name and coordinates): never committed
+settings.json
+places.json
+places.json.tmp
+
+# the Natural Earth files the base map is made from (see tools/get_natural_earth.sh)
+tools/natural_earth/
