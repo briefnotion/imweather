@@ -8,7 +8,6 @@ namespace imw {
 void setup_imgui(float scale, bool antialias) {
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;                                 // windows are put where the program puts them, every time
-    constexpr float FONT_PIXELS = 16.0f;
 #if IMGUI_VERSION_NUM >= 19200
     if (!add_ui_font(io, FONT_PIXELS)) io.Fonts->AddFontDefault();         // the size follows FontScaleMain, below
 #else

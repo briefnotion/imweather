@@ -22,6 +22,7 @@
 #include "app/headless.h"
 #include "app/soft_render.h"
 #include "app/theme.h"
+#include "app/ui_font.h"
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_imterm.h"
@@ -74,9 +75,16 @@ int run_inside(App& app, float scale, bool antialias) {
     setup_imgui(scale, antialias);
     ImGui_ImplImterm_SetClearColor(imw::COLOUR_WATER);
     // The console hands down its look (rasfled's, in a car) and the library sets ImGui's style from it; what the program keeps of its own is
-    // the antialiasing option (off for a slow link).
-    ImGui_ImplImterm_SetStyleHook([antialias](ImGuiStyle& style) {
+    // the antialiasing option (off for a slow link), and --scale, which now multiplies the console's text size (its font is drawn at
+    // that size, as the font here is 16 pixels at a scale of 1).
+    ImGui_ImplImterm_SetStyleHook([antialias, scale](ImGuiStyle& style) {
         if (!antialias) style.AntiAliasedLines = style.AntiAliasedLinesUseTex = style.AntiAliasedFill = false;
+#if IMGUI_VERSION_NUM >= 19200
+        const float host_pixels = ImGui_ImplImterm_Theme().FONT_SIZE;        // (0: the console gave none)
+        if (host_pixels >= 8.0f && host_pixels <= 64.0f) style.FontScaleMain = scale * host_pixels / imw::FONT_PIXELS;
+#else
+        (void)style, (void)scale;           // (an older ImGui makes its font once, before the console has said anything: it keeps its size)
+#endif
     });
     if (ImGui_ImplImterm_Init() == false) {
         ImGui::DestroyContext();

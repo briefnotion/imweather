@@ -7,7 +7,7 @@
 namespace imw {
 
 constexpr ImU32 COLOUR_WATER = IM_COL32(9, 22, 46, 255);
-constexpr ImU32 COLOUR_LAND = IM_COL32(30, 36, 34, 255);
+constexpr ImU32 COLOUR_LAND = IM_COL32(0, 0, 0, 255);
 
 constexpr ImU32 COLOUR_RIVER = IM_COL32(70, 140, 205, 255);
 constexpr ImU32 COLOUR_ROAD = IM_COL32(120, 98, 58, 255);

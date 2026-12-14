@@ -146,7 +146,9 @@ the view has moved off every picture held; the last 8 pictures are kept in memor
   (imterm's *theme*): the buttons, panels and text have the host's look, and everything follows it as it fades or goes into corpo mode. The map's
   own colours (land, water, roads, grid, names) go through `ink()` in `src/app/theme.h`, so they follow corpo mode too; the rain's colours (a scale
   that means something) do not. Run in a window of its own it uses its own dark style, and `ink()` gives each colour back as it is. The
-  antialiasing option (`--no-aa`) is kept through the theme by a style hook in `main.cpp`.
+  antialiasing option (`--no-aa`) is kept through the theme by a style hook in `main.cpp`. The text takes the console's text size too (the
+  font is 16 pixels in a window of its own, 18 in imterm), and `--scale` multiplies that. (With Dear ImGui before 1.92 the font is made once, so it
+  keeps its own size.)
 - The font is Roboto Medium, kept in `src/app/ui_font.cpp` as Dear ImGui keeps fonts (Apache License 2.0).
 - Not supported across imterm: `ImDrawList::AddCallback` and viewports; nothing here uses them.
 
