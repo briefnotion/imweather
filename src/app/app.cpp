@@ -184,7 +184,7 @@ void App::frame() {
     overlays_.update(view_, ui_.graticule, ui_.names);
 
     ImDrawList* list = ImGui::GetBackgroundDrawList();
-    list->AddRectFilled(ImVec2(0, 0), io.DisplaySize, COLOUR_WATER);
+    list->AddRectFilled(ImVec2(0, 0), io.DisplaySize, ink(COLOUR_WATER));
     map_draw_.draw_ground(list, ImVec2(0, 0));
     radar_draw_.draw_picture(list, view_);
     if (ui_.graticule) overlays_.draw_grid(list);
@@ -238,14 +238,14 @@ void App::draw_view_card() {
     view_card_right_ = 12 + ImGui::GetWindowWidth();
     const GeoPoint c = view_.centre();
     ImGui::Text("centre %.3f%c %.3f%c", std::fabs(c.lat), c.lat >= 0 ? 'N' : 'S', std::fabs(c.lon), c.lon >= 0 ? 'E' : 'W');
-    ImGui::TextColored(ImColor(COLOUR_TEXT_DIM), "%.0f km (%.0f mi) across", view_.zoom_km(), view_.zoom_km() / 1.609344);
+    ImGui::TextColored(ImColor(ink(COLOUR_TEXT_DIM)), "%.0f km (%.0f mi) across", view_.zoom_km(), view_.zoom_km() / 1.609344);
     const bool turned = view_.heading() > 0.5 && view_.heading() < 359.5;
-    if (turned) ImGui::TextColored(ImColor(COLOUR_TEXT_DIM), "heading up (%.0f degrees)", view_.heading());
-    else ImGui::TextColored(ImColor(COLOUR_TEXT_DIM), "%s", ui_.heading_up ? "heading up (north up while slow)" : "north up");
+    if (turned) ImGui::TextColored(ImColor(ink(COLOUR_TEXT_DIM)), "heading up (%.0f degrees)", view_.heading());
+    else ImGui::TextColored(ImColor(ink(COLOUR_TEXT_DIM)), "%s", ui_.heading_up ? "heading up (north up while slow)" : "north up");
     if (options_.stats) {
-        ImGui::TextColored(ImColor(COLOUR_TEXT_DIM), "map: detail %d, %zu fill vertices, %zu line points, %.1f ms", made_detail_, map_draw_.vertices(),
+        ImGui::TextColored(ImColor(ink(COLOUR_TEXT_DIM)), "map: detail %d, %zu fill vertices, %zu line points, %.1f ms", made_detail_, map_draw_.vertices(),
                            map_draw_.line_points(), made_ms_);
-        ImGui::TextColored(ImColor(COLOUR_TEXT_DIM), "rain: %zu contour points, %.1f ms", radar_draw_.contour_points(), radar_draw_.contour_ms());
+        ImGui::TextColored(ImColor(ink(COLOUR_TEXT_DIM)), "rain: %zu contour points, %.1f ms", radar_draw_.contour_points(), radar_draw_.contour_ms());
     }
     ImGui::End();
 }
@@ -257,7 +257,7 @@ void App::draw_rain_card() {
     ImGui::Begin("rain", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
                                       ImGuiWindowFlags_NoTitleBar);
     rain_card_left_ = io.DisplaySize.x - 12 - ImGui::GetWindowWidth();
-    ImGui::TextColored(ImColor(radar_->failing() ? COLOUR_AMBER : COLOUR_TEXT_DIM), "%s", radar_->status(now()).c_str());
+    ImGui::TextColored(ImColor(ink(radar_->failing() ? COLOUR_AMBER : COLOUR_TEXT_DIM)), "%s", radar_->status(now()).c_str());
     if (ui_.legend) {
         const float width = std::max(ImGui::GetFontSize() * 22, ImGui::GetContentRegionAvail().x), bar = ImGui::GetFontSize() * 0.8f;
         const ImVec2 at = ImGui::GetCursorScreenPos();

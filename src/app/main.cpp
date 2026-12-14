@@ -73,6 +73,11 @@ int run_inside(App& app, float scale, bool antialias) {
     ImGui::CreateContext();
     setup_imgui(scale, antialias);
     ImGui_ImplImterm_SetClearColor(imw::COLOUR_WATER);
+    // The console hands down its look (rasfled's, in a car) and the library sets ImGui's style from it; what the program keeps of its own is
+    // the antialiasing option (off for a slow link).
+    ImGui_ImplImterm_SetStyleHook([antialias](ImGuiStyle& style) {
+        if (!antialias) style.AntiAliasedLines = style.AntiAliasedLinesUseTex = style.AntiAliasedFill = false;
+    });
     if (ImGui_ImplImterm_Init() == false) {
         ImGui::DestroyContext();
         return 1;
@@ -81,6 +86,7 @@ int run_inside(App& app, float scale, bool antialias) {
     app.set_texture_host(&textures);
     while (ImGui_ImplImterm_QuitRequested() == false && app.quit_requested() == false) {
         ImGui_ImplImterm_NewFrame();
+        ImGui_ImplImterm_SetClearColor(imw::ink(imw::COLOUR_WATER));       // (the water: it follows the screen's colours)
         ImGui::NewFrame();
         app.frame();
         ImGui::Render();

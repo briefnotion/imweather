@@ -12,9 +12,10 @@ namespace imw {
 
 namespace {
 
-const ImVec4 AMBER = ImColor(COLOUR_AMBER);
-const ImVec4 DIM = ImColor(COLOUR_TEXT_DIM);
-const ImVec4 ON = ImVec4(0.14f, 0.38f, 0.56f, 1.0f);
+// (Functions, not constants: the colours change with the screen the program is in.)
+ImVec4 amber() { return ImColor(ink(COLOUR_AMBER)); }
+ImVec4 dim() { return ImColor(ink(COLOUR_TEXT_DIM)); }
+ImVec4 on_colour() { return ImColor(themed(imterm_theme::BASE_BLUE, imterm_theme::ROLE_ACTIVE, IM_COL32(36, 97, 143, 255))); }
 
 constexpr ImGuiWindowFlags CARD_FLAGS = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing |
                                         ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoNav;
@@ -33,7 +34,7 @@ bool input_text(const char* label, std::string& text, size_t max_length, ImGuiIn
 // A big button (the finger is not the pointer).
 bool big_button(const char* label, bool on = false, float width = 0) {
     const float height = ImGui::GetFontSize() * 2.3f;
-    if (on) ImGui::PushStyleColor(ImGuiCol_Button, ON);
+    if (on) ImGui::PushStyleColor(ImGuiCol_Button, on_colour());
     const bool pressed = ImGui::Button(label, ImVec2(width, height));
     if (on) ImGui::PopStyleColor();
     return pressed;
@@ -120,23 +121,23 @@ void driving_card(const PanelEnv& env, float& y) {
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 12, y), ImGuiCond_Always, ImVec2(1, 0));
     ImGui::Begin("driving", nullptr, CARD_FLAGS);
     const bool good = d.state == GpsState::Fix;
-    ImGui::TextColored(good ? DIM : AMBER, "%s", d.following ? "driving, following" : "driving");
+    ImGui::TextColored(good ? dim() : amber(), "%s", d.following ? "driving, following" : "driving");
     char position[80];
     std::snprintf(position, sizeof position, "%.4f%c %.4f%c", std::fabs(d.fix.lat), d.fix.lat >= 0 ? 'N' : 'S', std::fabs(d.fix.lon), d.fix.lon >= 0 ? 'E' : 'W');
     if (good) {
-        ImGui::TextColored(DIM, "%s", position);
+        ImGui::TextColored(dim(), "%s", position);
         if (d.car->arrow()) ImGui::Text("%.0f mph   heading %.0f\xC2\xB0 %s", d.car->speed_mph(), d.car->heading(), compass_name(d.car->heading()));
         else ImGui::Text("%.0f mph", d.car->speed_mph());
-        ImGui::TextColored(DIM, "%ld ft   %d satellites", std::lround(d.fix.altitude_m * METERS_TO_FEET), d.fix.satellites);
+        ImGui::TextColored(dim(), "%ld ft   %d satellites", std::lround(d.fix.altitude_m * METERS_TO_FEET), d.fix.satellites);
     } else if (d.state == GpsState::NoFix) {
-        ImGui::TextColored(AMBER, "no fix yet");
-        ImGui::TextColored(DIM, "%d satellites", d.fix.satellites);
+        ImGui::TextColored(amber(), "no fix yet");
+        ImGui::TextColored(dim(), "%d satellites", d.fix.satellites);
     } else if (d.state == GpsState::Stale) {
-        ImGui::TextColored(AMBER, "lost, nothing for %d s", (int)std::max(0.0, d.age_seconds));
-        ImGui::TextColored(DIM, "last known %s", position);
+        ImGui::TextColored(amber(), "lost, nothing for %d s", (int)std::max(0.0, d.age_seconds));
+        ImGui::TextColored(dim(), "last known %s", position);
     } else {
-        ImGui::TextColored(AMBER, "unreadable");
-        ImGui::TextColored(DIM, "%s", d.problem.c_str());
+        ImGui::TextColored(amber(), "unreadable");
+        ImGui::TextColored(dim(), "%s", d.problem.c_str());
     }
     y += ImGui::GetWindowHeight() + 8;
     ImGui::End();
@@ -151,12 +152,12 @@ void Panels::right_stack(PanelEnv& env) {
     if (!env.notes.empty() && !notes_dismissed_) {
         ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 12, y), ImGuiCond_Always, ImVec2(1, 0));
         ImGui::Begin("notes", nullptr, CARD_FLAGS);
-        ImGui::TextColored(AMBER, "notes");
+        ImGui::TextColored(amber(), "notes");
         size_t start = 0;
         while (start < env.notes.size()) {
             size_t end = env.notes.find('\n', start);
             if (end == std::string::npos) end = env.notes.size();
-            if (end > start) ImGui::TextColored(AMBER, "%s", env.notes.substr(start, end - start).c_str());
+            if (end > start) ImGui::TextColored(amber(), "%s", env.notes.substr(start, end - start).c_str());
             start = end + 1;
         }
         y += ImGui::GetWindowHeight() + 8;
@@ -165,7 +166,7 @@ void Panels::right_stack(PanelEnv& env) {
     if (keys_pinned_ || (!typing_window_open() && env.now - last_key_ < HELP_SECONDS)) {
         ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 12, y), ImGuiCond_Always, ImVec2(1, 0));
         ImGui::Begin("keys", nullptr, CARD_FLAGS);
-        ImGui::TextColored(DIM, "keys");
+        ImGui::TextColored(dim(), "keys");
         const struct { const char* key; const char* what; } keys[] = {
             {"+ -", "zoom"}, {"arrows, w a s d", "move"}, {"/", "go to"}, {"m", "save place"}, {"f", "follow the car"},
             {"h", "heading up"}, {"g", "grid"}, {"n", "city names"}, {"k", "key to the rain"}, {"q", "quit"}};
@@ -175,11 +176,11 @@ void Panels::right_stack(PanelEnv& env) {
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted(k.key);
                 ImGui::TableNextColumn();
-                ImGui::TextColored(DIM, "%s", k.what);
+                ImGui::TextColored(dim(), "%s", k.what);
             }
             ImGui::EndTable();
         }
-        ImGui::TextColored(DIM, "mouse: drag to move, wheel to zoom");
+        ImGui::TextColored(dim(), "mouse: drag to move, wheel to zoom");
         y += ImGui::GetWindowHeight() + 8;
         ImGui::End();
     }
@@ -221,7 +222,7 @@ void Panels::goto_box(PanelEnv& env) {
             go = true;
         }
     }
-    if (!goto_problem_.empty()) ImGui::TextColored(AMBER, "%s", goto_problem_.c_str());
+    if (!goto_problem_.empty()) ImGui::TextColored(amber(), "%s", goto_problem_.c_str());
     if (go) {
         std::string why;
         if (goto_place(env.view, typed_, chosen, why)) {
@@ -253,7 +254,7 @@ void Panels::place_form(PanelEnv& env) {
     bool open = true;
     ImGui::Begin(draft_.editing >= 0 ? "Change place" : "Save place", &open, BOX_FLAGS);
     const auto field = [&](const char* title, std::string& text, size_t limit, int which) {
-        if (place_bad_field_ == which) ImGui::TextColored(AMBER, "%s", title);
+        if (place_bad_field_ == which) ImGui::TextColored(amber(), "%s", title);
         else ImGui::TextUnformatted(title);
         ImGui::SetNextItemWidth(-1);
         if (place_focus_ && which == PlaceDraft::NAME) { ImGui::SetKeyboardFocusHere(); place_focus_ = false; }
@@ -263,8 +264,8 @@ void Panels::place_form(PanelEnv& env) {
     field("Name", draft_.name, MAX_PLACE_NAME, PlaceDraft::NAME);
     field("Latitude (N positive)", draft_.lat, MAX_DEGREES_TYPED, PlaceDraft::LAT);
     field("Longitude (E positive)", draft_.lon, MAX_DEGREES_TYPED, PlaceDraft::LON);
-    ImGui::TextColored(DIM, "shows %.0f km across when you go to it", draft_.zoom_km);
-    if (!place_problem_.empty()) ImGui::TextColored(AMBER, "%s", place_problem_.c_str());
+    ImGui::TextColored(dim(), "shows %.0f km across when you go to it", draft_.zoom_km);
+    if (!place_problem_.empty()) ImGui::TextColored(amber(), "%s", place_problem_.c_str());
 
     const bool enter = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Enter);
     if (big_button("Save", false, em() * 6) || enter) {
@@ -294,7 +295,7 @@ void Panels::places_list(PanelEnv& env) {
     bool open = true;
     ImGui::Begin("Saved places", &open, BOX_FLAGS);
     const std::vector<MyPlace>& all = env.places.all();
-    if (all.empty()) ImGui::TextColored(DIM, "none yet: the Save place button keeps the middle of the map");
+    if (all.empty()) ImGui::TextColored(dim(), "none yet: the Save place button keeps the middle of the map");
     int remove = -1;
     for (int i = 0; i < (int)all.size(); i++) {
         ImGui::PushID(i);
@@ -329,7 +330,7 @@ void Panels::places_list(PanelEnv& env) {
         else places_problem_.clear();
         confirm_delete_ = -1;
     }
-    if (!places_problem_.empty()) ImGui::TextColored(AMBER, "%s", places_problem_.c_str());
+    if (!places_problem_.empty()) ImGui::TextColored(amber(), "%s", places_problem_.c_str());
     if (big_button("Close", false, em() * 6)) open = false;
     if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && ImGui::IsKeyPressed(ImGuiKey_Escape)) open = false;
     ImGui::End();
@@ -344,8 +345,8 @@ void Panels::settings_window(PanelEnv& env) {
     ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(io.DisplaySize.x - 24, em() * 30), 0), ImVec2(io.DisplaySize.x - 24, io.DisplaySize.y - 24));
     bool open = true;
     ImGui::Begin("Settings", &open, BOX_FLAGS);
-    ImGui::TextColored(DIM, "read from: %s", env.settings.source.c_str());
-    ImGui::TextColored(DIM, "saved to: %s", env.settings_path.empty() ? "(nowhere)" : env.settings_path.c_str());
+    ImGui::TextColored(dim(), "read from: %s", env.settings.source.c_str());
+    ImGui::TextColored(dim(), "saved to: %s", env.settings_path.empty() ? "(nowhere)" : env.settings_path.c_str());
     ImGui::Separator();
 
     ImGui::TextUnformatted("Where the map starts");
@@ -376,7 +377,7 @@ void Panels::settings_window(PanelEnv& env) {
     ImGui::InputDouble("Moving from (mph)", &edit_.moving_mph, 0, 0, "%.1f");
     edit_.moving_mph = std::min(std::max(edit_.moving_mph, 1.0), 30.0);
 
-    if (!settings_message_.empty()) ImGui::TextColored(settings_message_bad_ ? AMBER : ImVec4(0.5f, 0.85f, 0.55f, 1), "%s", settings_message_.c_str());
+    if (!settings_message_.empty()) ImGui::TextColored(settings_message_bad_ ? amber() : ImVec4(0.5f, 0.85f, 0.55f, 1), "%s", settings_message_.c_str());
     if (big_button("Save", false, em() * 6)) {
         std::string error;
         if (save_settings(env.settings_path, edit_, error)) {

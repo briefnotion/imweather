@@ -142,6 +142,11 @@ the view has moved off every picture held; the last 8 pictures are kept in memor
   (imterm, or GLFW and OpenGL, and the textures for each). `imterm_remote/` is the part of imterm that goes into an ImGui program (MIT, copied from
   [imterm](https://github.com/briefnotion/imterm)); `third_party/imgui` is the Dear ImGui the program is built with (a submodule at the commit imterm
   uses). It also builds with Dear ImGui 1.91.9 and newer: `-DIMWEATHER_IMGUI_DIR=/path/to/imgui`.
+- **Its look comes from where it runs.** In an imterm console (rasfled's, in a car, or imterm on a desk) the console hands down its colours and style
+  (imterm's *theme*): the buttons, panels and text have the host's look, and everything follows it as it fades or goes into corpo mode. The map's
+  own colours (land, water, roads, grid, names) go through `ink()` in `src/app/theme.h`, so they follow corpo mode too; the rain's colours (a scale
+  that means something) do not. Run in a window of its own it uses its own dark style, and `ink()` gives each colour back as it is. The
+  antialiasing option (`--no-aa`) is kept through the theme by a style hook in `main.cpp`.
 - The font is Roboto Medium, kept in `src/app/ui_font.cpp` as Dear ImGui keeps fonts (Apache License 2.0).
 - Not supported across imterm: `ImDrawList::AddCallback` and viewports; nothing here uses them.
 

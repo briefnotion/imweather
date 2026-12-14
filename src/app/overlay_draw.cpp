@@ -46,13 +46,13 @@ void Overlays::draw_grid(ImDrawList* list) const {
     for (const auto& line : grid_.lines) {
         points.clear();
         for (const CellPoint& p : line) points.push_back(ImVec2((float)p.col, (float)p.row));
-        list->AddPolyline(points.data(), (int)points.size(), COLOUR_GRID, ImDrawFlags_None, 1.0f);
+        list->AddPolyline(points.data(), (int)points.size(), ink(COLOUR_GRID), ImDrawFlags_None, 1.0f);
     }
     const float height = ImGui::GetTextLineHeight();
     for (const GridLabel& label : grid_.labels) {
         // latitudes sit just above their line, at the left; longitudes just right of theirs, at the bottom
         const ImVec2 at = label.latitude ? ImVec2((float)label.x, (float)label.y - height - 1) : ImVec2((float)label.x + 3, (float)label.y - height);
-        shadowed_text(list, at, COLOUR_GRID_LABEL, label.text.c_str());
+        shadowed_text(list, at, ink(COLOUR_GRID_LABEL), label.text.c_str());
     }
 }
 
@@ -67,8 +67,8 @@ void Overlays::draw_names(ImDrawList* list, const View& view, const std::vector<
         double text_x = x + LABEL_DOT_GAP + 3;                                  // the ring, a gap, the name
         if (text_x + width > view.cols() && x - LABEL_DOT_GAP - 3 - width >= 0) text_x = x - LABEL_DOT_GAP - 3 - width;
         list->AddCircle(ImVec2((float)x, (float)y), 5.0f, COLOUR_SHADOW, 0, 3.0f);
-        list->AddCircle(ImVec2((float)x, (float)y), 5.0f, COLOUR_OWN, 0, 1.6f);
-        shadowed_text(list, ImVec2((float)text_x, (float)(y - height / 2)), COLOUR_OWN, place.name.c_str());
+        list->AddCircle(ImVec2((float)x, (float)y), 5.0f, ink(COLOUR_OWN), 0, 1.6f);
+        shadowed_text(list, ImVec2((float)text_x, (float)(y - height / 2)), ink(COLOUR_OWN), place.name.c_str());
         taken.push_back({std::min(x - 6, text_x), y - height / 2, std::max(x + 6, text_x + width), y + height / 2});
     }
     if (!cities) return;

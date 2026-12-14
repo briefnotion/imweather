@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <poll.h>
 #include <string>
 #include <termios.h>
@@ -31,6 +32,12 @@ struct STATE
   bool CLAIMS_VERTICAL = false;
   bool QUERY_DONE = false;                // the console was asked once whether it is imterm (when the environment did not say)
   bool QUERY_ANSWERED = false;
+  bool APPLY_THEME = true;                // the app wants ImGui's style set from the console's theme
+  bool THEME_RECEIVED = false;
+  bool THEME_DIRTY = false;               // a theme came that the style has not been set from yet
+  uint32_t THEME_COUNT = 0;               // how many different themes came
+  imterm_theme::THEME THEME;
+  std::function<void(ImGuiStyle&)> STYLE_HOOK;   // the app's last word on the style, after the theme is applied
 
   // The terminal.
   bool RAW = false;
@@ -255,6 +262,21 @@ void apc(const std::string &Body)
         G.SIZE_TOLD = true;
       }
       break;
+    case 't':                                     // the theme: base64 (see imterm_theme.h)
+    {
+      imterm_theme::THEME theme;
+      if (Body.size() > 3 && imterm_theme::decode_base64(Body.substr(3), theme))
+      {
+        if (G.THEME_RECEIVED == false || theme != G.THEME)
+        {
+          G.THEME_COUNT++;
+          G.THEME_DIRTY = true;
+        }
+        G.THEME = std::move(theme);
+        G.THEME_RECEIVED = true;
+      }
+      break;
+    }
     case 'r':                                     // the console lost what it had: everything again
       G.RESEND = true;
 #if IMGUI_VERSION_NUM >= 19200
@@ -648,7 +670,8 @@ uint64_t hash_frame(const FRAME &Frame)
 
 std::string hello()
 {
-  return encode_hello((uint32_t)getpid(), (std::getenv("IMTERM_IMGUI") != nullptr ? FLAG_LOCAL : 0) | (G.CLAIMS_VERTICAL ? FLAG_CLAIMS_VERTICAL : 0));
+  return encode_hello((uint32_t)getpid(), (std::getenv("IMTERM_IMGUI") != nullptr ? FLAG_LOCAL : 0) | (G.CLAIMS_VERTICAL ? FLAG_CLAIMS_VERTICAL : 0) |
+                       (G.APPLY_THEME ? FLAG_THEMED : 0));
 }
 
 }  // namespace
@@ -721,6 +744,35 @@ bool ImGui_ImplImterm_Detect()
   }
   ::tcsetattr(STDIN_FILENO, TCSANOW, &saved);
   return G.QUERY_ANSWERED;
+}
+
+void ImGui_ImplImterm_ApplyTheme(bool Apply)
+{
+  G.APPLY_THEME = Apply;
+}
+
+void ImGui_ImplImterm_SetStyleHook(std::function<void(ImGuiStyle&)> Hook)
+{
+  G.STYLE_HOOK = std::move(Hook);
+}
+
+const imterm_theme::THEME& ImGui_ImplImterm_Theme()
+{
+  if (G.THEME_RECEIVED && G.THEME.has_roles())
+  {
+    return G.THEME;
+  }
+  return imterm_theme::default_theme();
+}
+
+bool ImGui_ImplImterm_ThemeReceived()
+{
+  return G.THEME_RECEIVED;
+}
+
+uint32_t ImGui_ImplImterm_ThemeChanges()
+{
+  return G.THEME_COUNT;
 }
 
 void ImGui_ImplImterm_ClaimVerticalDrags(bool Claim)
@@ -875,6 +927,19 @@ void ImGui_ImplImterm_NewFrame()
   ImGuiIO &io = ImGui::GetIO();
 
   read_input();
+
+  if (G.THEME_DIRTY)
+  {
+    G.THEME_DIRTY = false;
+    if (G.APPLY_THEME)
+    {
+      imterm_theme::apply_style(G.THEME, ImGui::GetStyle());
+      if (G.STYLE_HOOK)
+      {
+        G.STYLE_HOOK(ImGui::GetStyle());
+      }
+    }
+  }
 
   io.DisplaySize = ImVec2((float)G.WIDTH, (float)G.HEIGHT);
   io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);

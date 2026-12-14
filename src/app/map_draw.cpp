@@ -46,7 +46,7 @@ void MapDraw::set(const MapGeometry& geometry) {
 void MapDraw::draw_ground(ImDrawList* list, ImVec2 origin) const {
     const ImVec2 white = ImGui::GetFontTexUvWhitePixel();
     for (const Fill& fill : fills_) {
-        const ImU32 colour = fill.land ? COLOUR_LAND : COLOUR_WATER;
+        const ImU32 colour = ink(fill.land ? COLOUR_LAND : COLOUR_WATER);
         list->PrimReserve((int)fill.indices.size(), (int)fill.vertices.size());
         const unsigned int base = list->_VtxCurrentIdx;
         for (const ImVec2& v : fill.vertices) list->PrimWriteVtx(ImVec2(origin.x + v.x, origin.y + v.y), white, colour);
@@ -59,7 +59,7 @@ void MapDraw::draw_lines(ImDrawList* list, ImVec2 origin) const {
     for (const Line& line : lines_) {
         shifted.resize(line.points.size());
         for (size_t i = 0; i < line.points.size(); i++) shifted[i] = ImVec2(origin.x + line.points[i].x, origin.y + line.points[i].y);
-        list->AddPolyline(shifted.data(), (int)shifted.size(), line.colour, ImDrawFlags_None, line.thickness);
+        list->AddPolyline(shifted.data(), (int)shifted.size(), ink(line.colour), ImDrawFlags_None, line.thickness);
     }
 }
 

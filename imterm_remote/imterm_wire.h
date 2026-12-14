@@ -9,7 +9,8 @@
 //  All numbers in a payload are 32 bits, little endian (floats are IEEE 754).  The format is ours, not ImGui's: the app and imterm
 //  may be built with different versions of ImGui.
 //
-//      hello          version, pid, flags                                    flags: 1 the app claims vertical drags, 2 the app runs on this machine
+//      hello          version, pid, flags                                    flags: 1 the app claims vertical drags, 2 the app runs on this machine,
+//                                                                                  4 the app takes the console's theme
 //      frame          a header of 9 numbers (magic, number, width, height, vertices, indices, commands, clear colour, 0),
 //                     the vertices (x y u v colour), the indices (into the vertices of the whole frame), the commands
 //                     (clip rectangle x0 y0 x1 y1, texture, first index, number of indices, first vertex, number of vertices)
@@ -21,7 +22,7 @@
 //      compressed     the type of the string inside, its size once unpacked, and the packed bytes (LZ4's block format)
 //
 //  What the console says to the app: ESC _ I kind ; numbers ESC \ (see imgui_impl_imterm.cpp): where the pointer is, the buttons, the wheel,
-//  the size of the window.  An app that does not know it is in imterm (the environment does not say, as over ssh) asks:  ESC _ I ? ESC \  and an imterm
+//  the size of the window, and the theme (kind t, with base64 in place of numbers: see imterm_theme.h).  An app that does not know it is in imterm (the environment does not say, as over ssh) asks:  ESC _ I ? ESC \  and an imterm
 //  answers  ESC _ I ! ; version ; width ; height ; cell width ; cell height ESC \ .  Any other terminal ignores the question.
 //
 //  Base64 is used because the stream is a terminal's (a line discipline, maybe ssh) and carries no binary.
@@ -59,6 +60,7 @@ enum TYPE_OF : int
 
 constexpr uint32_t FLAG_CLAIMS_VERTICAL = 1;
 constexpr uint32_t FLAG_LOCAL = 2;
+constexpr uint32_t FLAG_THEMED = 4;               // the app takes the console's theme (imterm_theme.h): the console does not recolour what it draws
 
 constexpr uint32_t FRAME_MAGIC = 0x464C4D49;    // "IMLF"
 constexpr size_t FRAME_HEADER_BYTES = 9 * 4;
